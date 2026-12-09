@@ -1,0 +1,1796 @@
+// ==========================================
+// PENGURUSAN STATE & LOCALSTORAGE
+// ==========================================
+const STORAGE_KEY = 'gajiku_finance_data_v2';
+
+let appState = {
+    currentMonthId: null,
+    inspectedMonthId: null,
+    reportMode: 'month',
+    reportScope: null,
+    selectedFocusId: null,
+    txFilter: 'all',
+    focusModalMode: 'percent',
+    selectedFocusColor: '#10b981',
+    months: []
+};
+
+// Helper pemformatan mata wang & angka
+function formatRM(num) {
+    const val = Number(num) || 0;
+    const sign = val < 0 ? '-' : '';
+    return sign + 'RM' + Math.abs(val).toLocaleString('en-MY', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function formatPct(num) {
+    const val = Number(num) || 0;
+    return (Math.round(val * 10) / 10) + '%';
+}
+
+function uid(prefix = 'id') {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function getTodayISO() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function getNowTime() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
+// Notifikasi mesra (tidak menyekat atau mengaburkan antaramuka)
+function showToast(msg, isError = false) {
+    try {
+        console[isError ? 'error' : 'log']('[GajiKu]:', msg);
+    } catch (e) {}
+}
+
+// Data Sampel untuk melihat contoh gaji, fokus, baki & transaksi
+function getSampleData() {
+    const today = getTodayISO();
+    const m1Id = 'month_jan_2027';
+    const m2Id = 'month_dec_2026';
+    const m3Id = 'month_nov_2026';
+    const m4Id = 'month_oct_2026';
+
+    return {
+        currentMonthId: m1Id,
+        months: [
+            {
+                id: m1Id,
+                monthName: 'Januari',
+                year: 2027,
+                salary: 2100,
+                focuses: [
+                    {
+                        id: 'foc_trans_1',
+                        name: 'Pengangkutan',
+                        mode: 'percent',
+                        percent: 25,
+                        manualAmount: 525,
+                        color: '#10b981',
+                        transactions: [
+                            { id: 'tx_1', amount: 45, title: 'Minyak motor RON95', date: today, time: '08:30', note: 'Stesen berdekatan' },
+                            { id: 'tx_2', amount: 18, title: 'Tol & parkir', date: today, time: '12:15', note: '' }
+                        ]
+                    },
+                    {
+                        id: 'foc_food_1',
+                        name: 'Makan & Minuman',
+                        mode: 'percent',
+                        percent: 35,
+                        manualAmount: 735,
+                        color: '#3b82f6',
+                        transactions: [
+                            { id: 'tx_3', amount: 22, title: 'Sarapan & makan tengah hari', date: today, time: '13:10', note: 'Nasi campur & kopi' }
+                        ]
+                    },
+                    {
+                        id: 'foc_save_1',
+                        name: 'Simpanan & Kecemasan',
+                        mode: 'percent',
+                        percent: 40,
+                        manualAmount: 840,
+                        color: '#8b5cf6',
+                        transactions: []
+                    }
+                ]
+            },
+            {
+                id: m2Id,
+                monthName: 'Disember',
+                year: 2026,
+                salary: 2100,
+                focuses: [
+                    {
+                        id: 'foc_trans_2',
+                        name: 'Pengangkutan',
+                        mode: 'percent',
+                        percent: 30,
+                        manualAmount: 630,
+                        color: '#10b981',
+                        transactions: [
+                            { id: 'tx_4', amount: 120, title: 'Servis minyak hitam', date: '2026-12-05', time: '10:00', note: 'Bengkel biasa' }
+                        ]
+                    },
+                    {
+                        id: 'foc_bill_2',
+                        name: 'Bil & Keperluan',
+                        mode: 'percent',
+                        percent: 70,
+                        manualAmount: 1470,
+                        color: '#f97316',
+                        transactions: [
+                            { id: 'tx_5', amount: 95, title: 'Bil elektrik & internet', date: '2026-12-08', time: '16:20', note: '' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: m3Id,
+                monthName: 'November',
+                year: 2026,
+                salary: 2000,
+                focuses: [
+                    {
+                        id: 'foc_trans_3',
+                        name: 'Pengangkutan',
+                        mode: 'percent',
+                        percent: 25,
+                        manualAmount: 500,
+                        color: '#10b981',
+                        transactions: [
+                            { id: 'tx_6', amount: 110, title: 'Minyak & tayar', date: '2026-11-12', time: '09:15', note: '' }
+                        ]
+                    },
+                    {
+                        id: 'foc_food_3',
+                        name: 'Makan & Minuman',
+                        mode: 'percent',
+                        percent: 40,
+                        manualAmount: 800,
+                        color: '#3b82f6',
+                        transactions: [
+                            { id: 'tx_7', amount: 340, title: 'Barangan dapur bulanan', date: '2026-11-18', time: '17:40', note: 'Pasar raya' }
+                        ]
+                    },
+                    {
+                        id: 'foc_save_3',
+                        name: 'Simpanan & Kecemasan',
+                        mode: 'percent',
+                        percent: 35,
+                        manualAmount: 700,
+                        color: '#8b5cf6',
+                        transactions: []
+                    }
+                ]
+            },
+            {
+                id: m4Id,
+                monthName: 'Oktober',
+                year: 2026,
+                salary: 1950,
+                focuses: [
+                    {
+                        id: 'foc_bill_4',
+                        name: 'Bil & Keperluan',
+                        mode: 'percent',
+                        percent: 50,
+                        manualAmount: 975,
+                        color: '#f97316',
+                        transactions: [
+                            { id: 'tx_8', amount: 150, title: 'Bil air, elektrik & fiber', date: '2026-10-10', time: '11:05', note: '' }
+                        ]
+                    },
+                    {
+                        id: 'foc_save_4',
+                        name: 'Simpanan & Kecemasan',
+                        mode: 'percent',
+                        percent: 50,
+                        manualAmount: 975,
+                        color: '#8b5cf6',
+                        transactions: []
+                    }
+                ]
+            }
+        ]
+    };
+}
+
+function loadSampleData() {
+    const sample = getSampleData();
+    appState.months = sample.months;
+    appState.currentMonthId = sample.currentMonthId;
+    appState.inspectedMonthId = null;
+    appState.reportScope = sample.currentMonthId;
+    appState.selectedFocusId = null;
+    appState.txFilter = 'all';
+    saveData();
+    renderAll();
+}
+
+function loadData() {
+    try {
+        localStorage.removeItem('gajiku_finance_data_v1');
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.months) && parsed.months.length > 0) {
+                appState.months = parsed.months;
+                appState.currentMonthId = parsed.currentMonthId || parsed.months[0].id;
+                appState.inspectedMonthId = parsed.inspectedMonthId || null;
+                appState.reportMode = parsed.reportMode || 'month';
+                appState.reportScope = parsed.reportScope || appState.currentMonthId;
+                appState.selectedFocusId = parsed.selectedFocusId || null;
+                appState.txFilter = parsed.txFilter || 'all';
+                return;
+            }
+        }
+    } catch (e) {
+        console.error('Ralat memuatkan data:', e);
+    }
+    const sample = getSampleData();
+    appState.months = sample.months;
+    appState.currentMonthId = sample.currentMonthId;
+    appState.inspectedMonthId = null;
+    appState.reportMode = 'month';
+    appState.reportScope = sample.currentMonthId;
+    appState.selectedFocusId = null;
+    appState.txFilter = 'all';
+    saveData();
+}
+
+function saveData() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            currentMonthId: appState.currentMonthId,
+            inspectedMonthId: appState.inspectedMonthId,
+            reportMode: appState.reportMode,
+            reportScope: appState.reportScope,
+            selectedFocusId: appState.selectedFocusId,
+            txFilter: appState.txFilter,
+            months: appState.months
+        }));
+    } catch (e) {
+        showToast('Gagal menyimpan ke storan pelayar!', true);
+    }
+}
+
+// ==========================================
+// PENGIRAAN KEWANGAN & LOGIK TERAS
+// ==========================================
+function getCurrentMonth() {
+    if (!Array.isArray(appState.months) || appState.months.length === 0) {
+        const sample = getSampleData();
+        appState.months = sample.months;
+        appState.currentMonthId = sample.currentMonthId;
+    }
+    let m = appState.months.find(item => item.id === appState.currentMonthId);
+    if (!m) {
+        m = appState.months[0];
+        appState.currentMonthId = m.id;
+    }
+    return m;
+}
+
+function getFocusBudget(focus, salary) {
+    const s = Number(salary) || 0;
+    if (focus.mode === 'manual') {
+        return Number(focus.manualAmount) || 0;
+    }
+    return ((Number(focus.percent) || 0) / 100) * s;
+}
+
+function getFocusEquivalentPercent(focus, salary) {
+    const s = Number(salary) || 0;
+    if (s <= 0) return 0;
+    return (getFocusBudget(focus, s) / s) * 100;
+}
+
+function getFocusSpent(focus) {
+    if (!Array.isArray(focus.transactions)) return 0;
+    return focus.transactions.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+}
+
+function getFocusRemaining(focus, salary) {
+    return getFocusBudget(focus, salary) - getFocusSpent(focus);
+}
+
+function getFocusRemainingPercent(focus, salary) {
+    const budget = getFocusBudget(focus, salary);
+    if (budget <= 0) return 0;
+    return (getFocusRemaining(focus, salary) / budget) * 100;
+}
+
+function getRemainingColorScheme(remPct, remainingAmount) {
+    if (remainingAmount < 0 || remPct <= 0) {
+        return {
+            badgeText: remainingAmount < 0 ? 'Lebihan Bajet' : 'Habis',
+            textClass: 'text-rose-400',
+            barClass: 'bg-rose-500',
+            badgeClass: 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+        };
+    }
+    if (remPct <= 25) {
+        return {
+            badgeText: 'Hampir Habis',
+            textClass: 'text-rose-400',
+            barClass: 'bg-rose-500',
+            badgeClass: 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+        };
+    }
+    if (remPct <= 50) {
+        return {
+            badgeText: 'Sederhana',
+            textClass: 'text-amber-400',
+            barClass: 'bg-amber-500',
+            badgeClass: 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+        };
+    }
+    return {
+        badgeText: 'Sihat',
+        textClass: 'text-emerald-400',
+        barClass: 'bg-emerald-500',
+        badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+    };
+}
+
+function getMonthTotals(month) {
+    const salary = Number(month.salary) || 0;
+    const focuses = Array.isArray(month.focuses) ? month.focuses : [];
+    let totalAllocated = 0;
+    let totalSpent = 0;
+
+    focuses.forEach(f => {
+        totalAllocated += getFocusBudget(f, salary);
+        totalSpent += getFocusSpent(f);
+    });
+
+    const totalRemaining = salary - totalSpent;
+    const unallocated = salary - totalAllocated;
+
+    return {
+        salary,
+        totalAllocated,
+        totalSpent,
+        totalRemaining,
+        unallocated
+    };
+}
+
+// ==========================================
+// NAVIGASI HALAMAN & MODAL
+// ==========================================
+function switchPage(pageName) {
+    document.querySelectorAll('.page-section').forEach(sec => {
+        sec.classList.add('hidden');
+    });
+    const target = document.getElementById(`page-${pageName}`);
+    if (target) {
+        target.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === pageName;
+        btn.className = isActive
+            ? 'nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-white bg-zinc-800/80'
+            : 'nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-white hover:bg-zinc-900';
+        const icon = btn.querySelector('svg, i');
+        if (icon) {
+            if (isActive) icon.classList.add('text-emerald-400');
+            else icon.classList.remove('text-emerald-400');
+        }
+    });
+
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-nav') === pageName;
+        btn.className = isActive
+            ? 'mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-emerald-400'
+            : 'mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-zinc-400';
+    });
+
+    if (pageName === 'pengurusan') {
+        if (appState.selectedFocusId) {
+            const m = getCurrentMonth();
+            const exists = m.focuses.some(f => f.id === appState.selectedFocusId);
+            if (exists) {
+                document.getElementById('pengurusan-overview').classList.add('hidden');
+                document.getElementById('pengurusan-detail').classList.remove('hidden');
+                renderFocusDetail(m, appState.selectedFocusId);
+            } else {
+                appState.selectedFocusId = null;
+                document.getElementById('pengurusan-detail').classList.add('hidden');
+                document.getElementById('pengurusan-overview').classList.remove('hidden');
+            }
+        } else {
+            document.getElementById('pengurusan-detail').classList.add('hidden');
+            document.getElementById('pengurusan-overview').classList.remove('hidden');
+        }
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    lucide.createIcons();
+}
+
+function openModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+    lucide.createIcons();
+}
+
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+}
+
+function openConfirmModal(title, message, onConfirm) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-message').textContent = message;
+    const yesBtn = document.getElementById('confirm-yes-btn');
+    const newYesBtn = yesBtn.cloneNode(true);
+    yesBtn.parentNode.replaceChild(newYesBtn, yesBtn);
+    newYesBtn.addEventListener('click', () => {
+        closeModal('modal-confirm');
+        if (typeof onConfirm === 'function') onConfirm();
+    });
+    openModal('modal-confirm');
+}
+
+// ==========================================
+// TINDAKAN GAJI, FOKUS, TRANSAKSI & BULAN
+// ==========================================
+function openEditSalaryModal() {
+    const month = getCurrentMonth();
+    document.getElementById('input-edit-salary').value = month.salary;
+    openModal('modal-edit-salary');
+}
+
+function saveEditedSalary() {
+    const val = parseFloat(document.getElementById('input-edit-salary').value);
+    if (isNaN(val) || val < 0) {
+        showToast('Sila masukkan jumlah gaji yang sah.', true);
+        return;
+    }
+    const month = getCurrentMonth();
+    month.salary = val;
+    saveData();
+    closeModal('modal-edit-salary');
+    renderAll();
+}
+
+function openFocusModal(focusId = null) {
+    const month = getCurrentMonth();
+    document.getElementById('edit-focus-id').value = '';
+    document.getElementById('input-focus-name').value = '';
+    document.getElementById('input-focus-percent').value = '';
+    document.getElementById('input-focus-amount').value = '';
+    appState.focusModalMode = 'percent';
+    appState.selectedFocusColor = '#10b981';
+
+    if (focusId) {
+        const f = month.focuses.find(item => item.id === focusId);
+        if (f) {
+            document.getElementById('modal-focus-title').textContent = 'Edit Fokus Kewangan';
+            document.getElementById('edit-focus-id').value = f.id;
+            document.getElementById('input-focus-name').value = f.name;
+            appState.focusModalMode = f.mode || 'percent';
+            appState.selectedFocusColor = f.color || '#10b981';
+            if (f.mode === 'manual') {
+                document.getElementById('input-focus-amount').value = f.manualAmount || 0;
+            } else {
+                document.getElementById('input-focus-percent').value = f.percent || 0;
+            }
+        }
+    } else {
+        document.getElementById('modal-focus-title').textContent = 'Tambah Fokus Baharu';
+    }
+
+    setFocusMode(appState.focusModalMode);
+    selectFocusColor(appState.selectedFocusColor);
+    syncFocusCalc(appState.focusModalMode);
+    openModal('modal-focus');
+}
+
+function setFocusMode(mode) {
+    appState.focusModalMode = mode;
+    const btnPct = document.getElementById('btn-mode-percent');
+    const btnMan = document.getElementById('btn-mode-manual');
+    const grpPct = document.getElementById('group-focus-percent');
+    const grpMan = document.getElementById('group-focus-manual');
+
+    if (mode === 'percent') {
+        btnPct.className = 'py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white';
+        btnMan.className = 'py-1.5 rounded-lg text-xs font-semibold text-zinc-400';
+        grpPct.classList.remove('hidden');
+        grpMan.classList.add('hidden');
+    } else {
+        btnMan.className = 'py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white';
+        btnPct.className = 'py-1.5 rounded-lg text-xs font-semibold text-zinc-400';
+        grpMan.classList.remove('hidden');
+        grpPct.classList.add('hidden');
+    }
+    syncFocusCalc(mode);
+}
+
+function syncFocusCalc(sourceMode) {
+    const month = getCurrentMonth();
+    const salary = Number(month.salary) || 0;
+
+    if (sourceMode === 'percent') {
+        const pct = parseFloat(document.getElementById('input-focus-percent').value) || 0;
+        const rm = (pct / 100) * salary;
+        document.getElementById('preview-focus-rm').textContent = `Bersamaan: ${formatRM(rm)}`;
+        document.getElementById('input-focus-amount').value = rm > 0 ? rm.toFixed(2) : '';
+    } else {
+        const amt = parseFloat(document.getElementById('input-focus-amount').value) || 0;
+        const pct = salary > 0 ? (amt / salary) * 100 : 0;
+        document.getElementById('preview-focus-pct').textContent = `Bersamaan: ${formatPct(pct)} daripada gaji`;
+        document.getElementById('input-focus-percent').value = pct > 0 ? (Math.round(pct * 10) / 10) : '';
+    }
+}
+
+function selectFocusColor(color) {
+    appState.selectedFocusColor = color;
+    document.querySelectorAll('.color-opt').forEach(btn => {
+        const c = btn.getAttribute('data-color');
+        if (c === color) {
+            btn.classList.add('ring-2', 'ring-offset-2', 'ring-offset-card', 'ring-white');
+        } else {
+            btn.classList.remove('ring-2', 'ring-offset-2', 'ring-offset-card', 'ring-white');
+        }
+    });
+}
+
+function saveFocus() {
+    const month = getCurrentMonth();
+    const name = document.getElementById('input-focus-name').value.trim();
+    const editId = document.getElementById('edit-focus-id').value;
+    const mode = appState.focusModalMode;
+    const color = appState.selectedFocusColor;
+    const pct = parseFloat(document.getElementById('input-focus-percent').value) || 0;
+    const amt = parseFloat(document.getElementById('input-focus-amount').value) || 0;
+
+    if (!name) {
+        showToast('Sila masukkan nama fokus.', true);
+        return;
+    }
+    if (mode === 'percent' && pct <= 0) {
+        showToast('Sila masukkan peratus yang sah.', true);
+        return;
+    }
+    if (mode === 'manual' && amt <= 0) {
+        showToast('Sila masukkan jumlah peruntukan yang sah.', true);
+        return;
+    }
+
+    if (editId) {
+        const existing = month.focuses.find(f => f.id === editId);
+        if (existing) {
+            existing.name = name;
+            existing.mode = mode;
+            existing.percent = mode === 'percent' ? pct : (month.salary > 0 ? (amt / month.salary) * 100 : 0);
+            existing.manualAmount = mode === 'manual' ? amt : (pct / 100) * month.salary;
+            existing.color = color;
+        }
+    } else {
+        month.focuses.push({
+            id: uid('foc'),
+            name,
+            mode,
+            percent: mode === 'percent' ? pct : (month.salary > 0 ? (amt / month.salary) * 100 : 0),
+            manualAmount: mode === 'manual' ? amt : (pct / 100) * month.salary,
+            color,
+            transactions: []
+        });
+    }
+
+    saveData();
+    closeModal('modal-focus');
+    renderAll();
+}
+
+function deleteFocus(focusId) {
+    const month = getCurrentMonth();
+    const f = month.focuses.find(item => item.id === focusId);
+    if (!f) return;
+
+    openConfirmModal(
+        'Padam Fokus Kewangan',
+        `Adakah anda pasti mahu memadam fokus "${f.name}"? Semua rekod transaksi dalam fokus ini juga akan dipadam.`,
+        () => {
+            month.focuses = month.focuses.filter(item => item.id !== focusId);
+            if (appState.selectedFocusId === focusId) {
+                appState.selectedFocusId = null;
+                closeFocusDetail();
+            }
+            saveData();
+            renderAll();
+        }
+    );
+}
+
+function openFocusDetail(focusId) {
+    appState.selectedFocusId = focusId;
+    appState.txFilter = 'all';
+    document.getElementById('tx-custom-date').value = '';
+    document.getElementById('tx-custom-date-wrapper').classList.add('hidden');
+    document.getElementById('pengurusan-overview').classList.add('hidden');
+    document.getElementById('pengurusan-detail').classList.remove('hidden');
+    saveData();
+    renderFocusDetail(getCurrentMonth(), focusId);
+    lucide.createIcons();
+}
+
+function closeFocusDetail() {
+    appState.selectedFocusId = null;
+    document.getElementById('pengurusan-detail').classList.add('hidden');
+    document.getElementById('pengurusan-overview').classList.remove('hidden');
+    saveData();
+    renderPengurusanOverview(getCurrentMonth());
+    lucide.createIcons();
+}
+
+function setTxFilter(filterType) {
+    appState.txFilter = filterType;
+    const dateInput = document.getElementById('tx-custom-date');
+    const dateWrapper = document.getElementById('tx-custom-date-wrapper');
+
+    if (filterType === 'custom') {
+        dateWrapper.classList.remove('hidden');
+        if (!dateInput.value) {
+            dateInput.value = getTodayISO();
+        }
+    } else {
+        dateWrapper.classList.add('hidden');
+    }
+
+    saveData();
+    document.querySelectorAll('.tx-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === filterType;
+        btn.className = active
+            ? 'tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-zinc-800 text-white border border-zinc-700'
+            : 'tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-card text-zinc-400 border border-borderDark hover:text-white';
+    });
+    renderFocusDetail(getCurrentMonth(), appState.selectedFocusId);
+    lucide.createIcons();
+}
+
+function openTransactionModal(txId = null) {
+    const month = getCurrentMonth();
+    const focus = month.focuses.find(f => f.id === appState.selectedFocusId);
+    if (!focus) return;
+
+    document.getElementById('edit-tx-id').value = '';
+    document.getElementById('input-tx-amount').value = '';
+    document.getElementById('input-tx-title').value = '';
+    document.getElementById('input-tx-date').value = getTodayISO();
+    document.getElementById('input-tx-time').value = getNowTime();
+    document.getElementById('input-tx-note').value = '';
+    document.getElementById('tx-overbudget-warning').classList.add('hidden');
+
+    if (txId) {
+        const tx = focus.transactions.find(t => t.id === txId);
+        if (tx) {
+            document.getElementById('modal-tx-title').textContent = 'Edit Rekod Penggunaan';
+            document.getElementById('edit-tx-id').value = tx.id;
+            document.getElementById('input-tx-amount').value = tx.amount;
+            document.getElementById('input-tx-title').value = tx.title;
+            document.getElementById('input-tx-date').value = tx.date;
+            document.getElementById('input-tx-time').value = tx.time || '12:00';
+            document.getElementById('input-tx-note').value = tx.note || '';
+        }
+    } else {
+        document.getElementById('modal-tx-title').textContent = `Tambah Penggunaan — ${focus.name}`;
+    }
+
+    checkOverBudgetWarning();
+    openModal('modal-transaction');
+}
+
+function checkOverBudgetWarning() {
+    const month = getCurrentMonth();
+    const focus = month.focuses.find(f => f.id === appState.selectedFocusId);
+    if (!focus) return;
+
+    const editTxId = document.getElementById('edit-tx-id').value;
+    const inputAmt = parseFloat(document.getElementById('input-tx-amount').value) || 0;
+
+    let currentSpent = getFocusSpent(focus);
+    if (editTxId) {
+        const oldTx = focus.transactions.find(t => t.id === editTxId);
+        if (oldTx) currentSpent -= (Number(oldTx.amount) || 0);
+    }
+
+    const budget = getFocusBudget(focus, month.salary);
+    const warnEl = document.getElementById('tx-overbudget-warning');
+    if ((currentSpent + inputAmt) > budget && inputAmt > 0) {
+        warnEl.classList.remove('hidden');
+    } else {
+        warnEl.classList.add('hidden');
+    }
+}
+
+function saveTransaction() {
+    const month = getCurrentMonth();
+    const focus = month.focuses.find(f => f.id === appState.selectedFocusId);
+    if (!focus) return;
+
+    const editTxId = document.getElementById('edit-tx-id').value;
+    const amount = parseFloat(document.getElementById('input-tx-amount').value);
+    const title = document.getElementById('input-tx-title').value.trim();
+    const date = document.getElementById('input-tx-date').value;
+    const time = document.getElementById('input-tx-time').value;
+    const note = document.getElementById('input-tx-note').value.trim();
+
+    if (isNaN(amount) || amount <= 0) {
+        showToast('Sila masukkan jumlah penggunaan yang sah.', true);
+        return;
+    }
+    if (!title) {
+        showToast('Sila masukkan tujuan penggunaan.', true);
+        return;
+    }
+    if (!date) {
+        showToast('Sila pilih tarikh.', true);
+        return;
+    }
+
+    if (!Array.isArray(focus.transactions)) {
+        focus.transactions = [];
+    }
+
+    if (editTxId) {
+        const tx = focus.transactions.find(t => t.id === editTxId);
+        if (tx) {
+            tx.amount = amount;
+            tx.title = title;
+            tx.date = date;
+            tx.time = time;
+            tx.note = note;
+        }
+    } else {
+        focus.transactions.unshift({
+            id: uid('tx'),
+            amount,
+            title,
+            date,
+            time,
+            note
+        });
+    }
+
+    saveData();
+    closeModal('modal-transaction');
+    renderAll();
+}
+
+function deleteTransaction(txId) {
+    const month = getCurrentMonth();
+    const focus = month.focuses.find(f => f.id === appState.selectedFocusId);
+    if (!focus) return;
+
+    const tx = focus.transactions.find(t => t.id === txId);
+    if (!tx) return;
+
+    openConfirmModal(
+        'Padam Rekod Penggunaan',
+        `Padam rekod "${tx.title}" (${formatRM(tx.amount)})? Baki fokus akan dikira semula secara automatik.`,
+        () => {
+            focus.transactions = focus.transactions.filter(t => t.id !== txId);
+            saveData();
+            renderAll();
+        }
+    );
+}
+
+function openNewMonthModal() {
+    const month = getCurrentMonth();
+    document.getElementById('new-month-name').value = 'Februari';
+    document.getElementById('new-month-year').value = month.year || 2027;
+    document.getElementById('new-month-salary').value = month.salary || 2100;
+    document.getElementById('copy-prev-focuses').checked = true;
+    openModal('modal-new-month');
+}
+
+function createNewMonth() {
+    const monthName = document.getElementById('new-month-name').value;
+    const year = parseInt(document.getElementById('new-month-year').value, 10) || 2027;
+    const salary = parseFloat(document.getElementById('new-month-salary').value) || 0;
+    const copyFocuses = document.getElementById('copy-prev-focuses').checked;
+
+    const currentMonth = getCurrentMonth();
+    const newFocuses = copyFocuses
+        ? currentMonth.focuses.map(f => ({
+            id: uid('foc'),
+            name: f.name,
+            mode: f.mode,
+            percent: f.percent,
+            manualAmount: f.mode === 'manual' ? f.manualAmount : ((f.percent || 0) / 100) * salary,
+            color: f.color,
+            transactions: []
+        }))
+        : [];
+
+    const newMonth = {
+        id: uid('month'),
+        monthName,
+        year,
+        salary,
+        focuses: newFocuses
+    };
+
+    appState.months.unshift(newMonth);
+    appState.currentMonthId = newMonth.id;
+    appState.reportScope = newMonth.id;
+    appState.selectedFocusId = null;
+
+    saveData();
+    closeModal('modal-new-month');
+    renderAll();
+}
+
+function selectMonth(monthId) {
+    if (!monthId) return;
+    appState.currentMonthId = monthId;
+    appState.reportScope = monthId;
+    appState.selectedFocusId = null;
+    saveData();
+    renderAll();
+}
+
+function activateMonthWithoutRedirect(monthId) {
+    if (!monthId) return;
+    appState.currentMonthId = monthId;
+    appState.reportScope = monthId;
+    appState.selectedFocusId = null;
+    saveData();
+    renderAll();
+}
+
+function openEditMonthModal(monthId) {
+    const target = appState.months.find(m => m.id === monthId);
+    if (!target) return;
+    document.getElementById('edit-month-id').value = target.id;
+    document.getElementById('edit-month-name').value = target.monthName || 'Januari';
+    document.getElementById('edit-month-year').value = target.year || 2027;
+    document.getElementById('edit-month-salary').value = Number(target.salary) || 0;
+    openModal('modal-edit-month');
+}
+
+function saveEditedMonth() {
+    const monthId = document.getElementById('edit-month-id').value;
+    const target = appState.months.find(m => m.id === monthId);
+    if (!target) return;
+
+    const monthName = document.getElementById('edit-month-name').value;
+    const year = parseInt(document.getElementById('edit-month-year').value, 10) || target.year || 2027;
+    const salary = parseFloat(document.getElementById('edit-month-salary').value);
+
+    if (isNaN(salary) || salary < 0) {
+        showToast('Sila masukkan jumlah gaji yang sah.', true);
+        return;
+    }
+
+    target.monthName = monthName;
+    target.year = year;
+    target.salary = salary;
+
+    saveData();
+    closeModal('modal-edit-month');
+    renderAll();
+}
+
+function deleteMonth(monthId) {
+    if (appState.months.length <= 1) {
+        showToast('Sekurang-kurangnya satu bulan mesti wujud dalam sistem.', true);
+        return;
+    }
+    const target = appState.months.find(m => m.id === monthId);
+    if (!target) return;
+
+    openConfirmModal(
+        'Padam Bulan',
+        `Adakah anda pasti mahu memadam bulan "${target.monthName} ${target.year}" dan semua rekod fokus serta transaksinya?`,
+        () => {
+            appState.months = appState.months.filter(m => m.id !== monthId);
+            if (appState.currentMonthId === monthId) {
+                appState.currentMonthId = appState.months[0].id;
+            }
+            if (appState.inspectedMonthId === monthId) {
+                appState.inspectedMonthId = null;
+            }
+            if (appState.reportScope === monthId) {
+                appState.reportScope = appState.currentMonthId;
+            }
+            saveData();
+            renderAll();
+        }
+    );
+}
+
+function confirmResetAllData() {
+    openConfirmModal(
+        'Padam Semua Data',
+        'Amaran: Ini akan memadam semua bulan, fokus kewangan, dan sejarah transaksi daripada storan pelayar. Teruskan?',
+        () => {
+            const freshMonth = {
+                id: uid('month'),
+                monthName: 'Disember',
+                year: 2026,
+                salary: 0,
+                focuses: []
+            };
+            appState.months = [freshMonth];
+            appState.currentMonthId = freshMonth.id;
+            appState.inspectedMonthId = null;
+            appState.reportScope = freshMonth.id;
+            appState.selectedFocusId = null;
+            appState.txFilter = 'all';
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    currentMonthId: appState.currentMonthId,
+                    inspectedMonthId: appState.inspectedMonthId,
+                    reportMode: appState.reportMode,
+                    reportScope: appState.reportScope,
+                    selectedFocusId: appState.selectedFocusId,
+                    txFilter: appState.txFilter,
+                    months: appState.months
+                }));
+            } catch (e) {
+                showToast('Gagal menyimpan status padam ke storan pelayar!', true);
+            }
+            renderAll();
+        }
+    );
+}
+
+// ==========================================
+// EKSPORT & IMPORT BACKUP JSON
+// ==========================================
+function exportData() {
+    try {
+        const payload = {
+            app: 'GajiKu',
+            exportedAt: new Date().toISOString(),
+            data: {
+                currentMonthId: appState.currentMonthId,
+                inspectedMonthId: appState.inspectedMonthId,
+                reportScope: appState.reportScope,
+                selectedFocusId: appState.selectedFocusId,
+                txFilter: appState.txFilter,
+                months: appState.months
+            }
+        };
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStamp = getTodayISO();
+        a.href = url;
+        a.download = `backup_gajiku_${dateStamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch (e) {
+        showToast('Gagal mengeksport fail backup.', true);
+    }
+}
+
+function importData(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            const importedMonths = parsed.data && Array.isArray(parsed.data.months)
+                ? parsed.data.months
+                : (Array.isArray(parsed.months) ? parsed.months : null);
+
+            if (!importedMonths || importedMonths.length === 0) {
+                showToast('Format fail JSON tidak sah atau kosong.', true);
+                return;
+            }
+
+            appState.months = importedMonths;
+            appState.currentMonthId = (parsed.data && parsed.data.currentMonthId) || importedMonths[0].id;
+            appState.inspectedMonthId = (parsed.data && parsed.data.inspectedMonthId) || null;
+            appState.reportScope = (parsed.data && parsed.data.reportScope) || appState.currentMonthId;
+            appState.selectedFocusId = null;
+            saveData();
+            renderAll();
+        } catch (err) {
+            showToast('Fail JSON rosak atau tidak dapat dibaca.', true);
+        } finally {
+            event.target.value = '';
+        }
+    };
+    reader.readAsText(file);
+}
+
+// ==========================================
+// RENDER ANTARAMUKA (UI)
+// ==========================================
+function renderAll() {
+    const month = getCurrentMonth();
+    renderMonthSelectors(month);
+    renderDashboard(month);
+    renderPengurusanOverview(month);
+    if (appState.selectedFocusId) {
+        renderFocusDetail(month, appState.selectedFocusId);
+    }
+    renderMonthsList(month);
+    renderSavedMonthsArchive();
+    renderReport();
+    lucide.createIcons();
+}
+
+function renderMonthSelectors(currentMonth) {
+    const label = `${currentMonth.monthName} ${currentMonth.year}`;
+    const mobileHeaderMonth = document.getElementById('mobile-header-month');
+    if (mobileHeaderMonth) mobileHeaderMonth.textContent = label;
+
+    const dashSel = document.getElementById('dashboard-month-selector');
+    if (dashSel) {
+        dashSel.innerHTML = appState.months.map(m =>
+            `<option value="${m.id}" ${m.id === currentMonth.id ? 'selected' : ''}>${m.monthName} ${m.year}</option>`
+        ).join('');
+    }
+}
+
+function renderDashboard(month) {
+    const totals = getMonthTotals(month);
+    const label = `${month.monthName} ${month.year}`;
+
+    document.getElementById('dash-month-badge').textContent = label;
+    document.getElementById('dash-salary-amount').textContent = formatRM(totals.salary);
+    document.getElementById('dash-total-allocated').textContent = formatRM(totals.totalAllocated);
+    document.getElementById('dash-total-spent').textContent = formatRM(totals.totalSpent);
+
+    const remEl = document.getElementById('dash-total-remaining');
+    remEl.textContent = formatRM(totals.totalRemaining);
+    remEl.className = `text-xs sm:text-sm font-bold mt-0.5 ${totals.totalRemaining < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+    const focusListEl = document.getElementById('dash-focus-list');
+    if (!month.focuses || month.focuses.length === 0) {
+        focusListEl.innerHTML = `
+            <div class="col-span-full bg-card border border-dashed border-borderDark rounded-xl p-6 text-center space-y-1.5">
+                <p class="text-xs font-semibold text-zinc-300">Tiada fokus kewangan lagi untuk bulan ini.</p>
+                <p class="text-[11px] text-zinc-500">Klik butang "Tambah Fokus" untuk mula membahagikan gaji anda.</p>
+            </div>
+        `;
+    } else {
+        focusListEl.innerHTML = month.focuses.map(f => {
+            const budget = getFocusBudget(f, month.salary);
+            const spent = getFocusSpent(f);
+            const remaining = budget - spent;
+            const remPct = budget > 0 ? (remaining / budget) * 100 : 0;
+            const clampedBarPct = Math.max(0, Math.min(100, remPct));
+            const allocPct = getFocusEquivalentPercent(f, month.salary);
+            const scheme = getRemainingColorScheme(remPct, remaining);
+            const txCount = Array.isArray(f.transactions) ? f.transactions.length : 0;
+
+            return `
+                <div class="bg-card border border-borderDark hover:border-zinc-700 rounded-xl p-3.5 space-y-2.5 transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${f.color || '#10b981'}"></span>
+                            <div class="truncate">
+                                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${f.name}</h4>
+                                <p class="text-[10px] text-zinc-400">${formatPct(allocPct)} gaji • ${txCount} rekod</p>
+                            </div>
+                        </div>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${scheme.badgeClass}">${scheme.badgeText}</span>
+                    </div>
+
+                    <div class="flex items-baseline justify-between">
+                        <div>
+                            <p class="text-[10px] text-zinc-400">Baki Semasa</p>
+                            <p class="text-base font-extrabold ${scheme.textClass}">${formatRM(remaining)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] text-zinc-400">Bajet: ${formatRM(budget)}</p>
+                            <p class="text-[10px] text-zinc-400">Guna: ${formatRM(spent)}</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[10px]">
+                            <span class="text-zinc-400">Baki peratus</span>
+                            <span class="font-bold ${scheme.textClass}">${formatPct(remPct)}</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                            <div class="h-full ${scheme.barClass} transition-all duration-300" style="width: ${clampedBarPct}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1.5 border-t border-borderDark/80 gap-1.5">
+                        <button type="button" onclick="openFocusDetail('${f.id}'); switchPage('pengurusan')" class="flex-1 py-1.5 px-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-[11px] font-semibold text-emerald-400 transition text-center">
+                            Rekod Duit
+                        </button>
+                        <button type="button" onclick="openFocusModal('${f.id}')" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition" title="Edit Fokus">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deleteFocus('${f.id}')" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition" title="Padam Fokus">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    const allocPctTotal = totals.salary > 0 ? (totals.totalAllocated / totals.salary) * 100 : 0;
+    const clampedAllocBar = Math.max(0, Math.min(100, allocPctTotal));
+    document.getElementById('dash-allocation-summary').textContent = `${formatRM(totals.totalAllocated)} / ${formatRM(totals.salary)}`;
+
+    const pctBadge = document.getElementById('dash-allocation-percent');
+    pctBadge.textContent = formatPct(allocPctTotal);
+
+    const barEl = document.getElementById('dash-allocation-bar');
+    const alertEl = document.getElementById('dash-unallocated-alert');
+    const alertMsg = document.getElementById('dash-unallocated-msg');
+    const statusText = document.getElementById('dash-allocation-status-text');
+
+    if (totals.salary <= 0) {
+        statusText.textContent = 'Tetapkan gaji bulanan untuk memulakan agihan fokus.';
+        barEl.className = 'h-full bg-zinc-600 transition-all duration-300';
+        alertEl.classList.add('hidden');
+    } else if (Math.abs(totals.unallocated) < 0.01) {
+        statusText.textContent = '100% gaji telah diagihkan dengan tepat.';
+        barEl.className = 'h-full bg-emerald-500 transition-all duration-300';
+        pctBadge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        alertEl.classList.add('hidden');
+    } else if (totals.unallocated > 0) {
+        statusText.textContent = 'Masih terdapat baki gaji yang belum diagihkan ke mana-mana fokus.';
+        barEl.className = 'h-full bg-amber-500 transition-all duration-300';
+        pctBadge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20';
+        alertEl.classList.remove('hidden');
+        alertMsg.textContent = `Baki gaji belum diagihkan: ${formatRM(totals.unallocated)}.`;
+    } else {
+        statusText.textContent = 'Jumlah peruntukan fokus melebihi gaji bulanan!';
+        barEl.className = 'h-full bg-rose-500 transition-all duration-300';
+        pctBadge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        alertEl.classList.remove('hidden');
+        alertMsg.textContent = `Lebihan peruntukan melebihi gaji: ${formatRM(Math.abs(totals.unallocated))}.`;
+    }
+    barEl.style.width = `${clampedAllocBar}%`;
+}
+
+function renderPengurusanOverview(month) {
+    document.getElementById('pengurusan-month-label').textContent = `${month.monthName} ${month.year}`;
+    const gridEl = document.getElementById('pengurusan-focus-grid');
+
+    if (!month.focuses || month.focuses.length === 0) {
+        gridEl.innerHTML = `
+            <div class="col-span-full bg-card border border-dashed border-borderDark rounded-xl p-5 text-center space-y-2">
+                <p class="text-xs font-semibold text-zinc-300">Belum ada fokus kewangan untuk bulan ini.</p>
+                <button type="button" onclick="switchPage('dashboard'); openFocusModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 text-xs font-bold">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Cipta Fokus di Dashboard
+                </button>
+            </div>
+        `;
+    } else {
+        gridEl.innerHTML = month.focuses.map(f => {
+            const budget = getFocusBudget(f, month.salary);
+            const spent = getFocusSpent(f);
+            const remaining = budget - spent;
+            const remPct = budget > 0 ? (remaining / budget) * 100 : 0;
+            const scheme = getRemainingColorScheme(remPct, remaining);
+
+            return `
+                <div onclick="openFocusDetail('${f.id}')" class="bg-card border border-borderDark hover:border-emerald-500/40 rounded-xl p-3.5 cursor-pointer transition space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${f.color || '#10b981'}"></span>
+                            <h4 class="text-xs sm:text-sm font-bold text-white truncate">${f.name}</h4>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500 shrink-0"></i>
+                    </div>
+                    <div class="flex items-baseline justify-between pt-1">
+                        <div>
+                            <p class="text-[10px] text-zinc-400">Baki Semasa</p>
+                            <p class="text-sm font-extrabold ${scheme.textClass}">${formatRM(remaining)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] text-zinc-400">Digunakan</p>
+                            <p class="text-xs font-semibold text-zinc-200">${formatRM(spent)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    const allTx = [];
+    (month.focuses || []).forEach(f => {
+        (f.transactions || []).forEach(tx => {
+            allTx.push({
+                ...tx,
+                focusId: f.id,
+                focusName: f.name,
+                focusColor: f.color || '#10b981'
+            });
+        });
+    });
+
+    allTx.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
+    document.getElementById('all-tx-count').textContent = `${allTx.length} rekod`;
+
+    const txContainer = document.getElementById('all-recent-transactions');
+    if (allTx.length === 0) {
+        txContainer.innerHTML = `<div class="bg-card border border-borderDark rounded-xl p-4 text-center text-xs text-zinc-500">Tiada transaksi direkodkan lagi pada bulan ini.</div>`;
+    } else {
+        txContainer.innerHTML = allTx.slice(0, 8).map(tx => `
+            <div onclick="openFocusDetail('${tx.focusId}')" class="bg-card border border-borderDark hover:border-zinc-700 rounded-xl p-3 flex items-center justify-between gap-3 cursor-pointer transition">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${tx.focusColor}"></span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-white truncate">${tx.title}</p>
+                        <p class="text-[10px] text-zinc-400">${tx.focusName} • ${tx.date}${tx.time ? ' • ' + tx.time : ''}</p>
+                    </div>
+                </div>
+                <span class="text-xs font-bold text-rose-400 shrink-0">-${formatRM(tx.amount)}</span>
+            </div>
+        `).join('');
+    }
+}
+
+function renderFocusDetail(month, focusId) {
+    const focus = month.focuses.find(f => f.id === focusId);
+    if (!focus) return;
+
+    const budget = getFocusBudget(focus, month.salary);
+    const spent = getFocusSpent(focus);
+    const remaining = budget - spent;
+    const remPct = budget > 0 ? (remaining / budget) * 100 : 0;
+    const clampedPct = Math.max(0, Math.min(100, remPct));
+    const allocPct = getFocusEquivalentPercent(focus, month.salary);
+    const scheme = getRemainingColorScheme(remPct, remaining);
+
+    document.getElementById('detail-focus-dot').style.backgroundColor = focus.color || '#10b981';
+    document.getElementById('detail-focus-name').textContent = focus.name;
+    document.getElementById('detail-focus-alloc-info').textContent = `Peruntukan: ${formatPct(allocPct)} daripada gaji (${formatRM(budget)})`;
+
+    document.getElementById('detail-budget').textContent = formatRM(budget);
+    document.getElementById('detail-spent').textContent = formatRM(spent);
+
+    const remEl = document.getElementById('detail-remaining');
+    remEl.textContent = formatRM(remaining);
+    remEl.className = `text-xs sm:text-sm font-bold mt-0.5 ${scheme.textClass}`;
+
+    const pctEl = document.getElementById('detail-percent');
+    pctEl.textContent = formatPct(remPct);
+    pctEl.className = `font-bold ${scheme.textClass}`;
+
+    document.getElementById('detail-status-label').textContent = `Status Baki (${scheme.badgeText})`;
+    const barEl = document.getElementById('detail-progress-bar');
+    barEl.className = `h-full ${scheme.barClass} transition-all duration-300`;
+    barEl.style.width = `${clampedPct}%`;
+
+    const filter = appState.txFilter;
+    const dateWrapper = document.getElementById('tx-custom-date-wrapper');
+    const customDateEl = document.getElementById('tx-custom-date');
+    if (dateWrapper && customDateEl) {
+        if (filter === 'custom') {
+            dateWrapper.classList.remove('hidden');
+            if (!customDateEl.value) customDateEl.value = getTodayISO();
+        } else {
+            dateWrapper.classList.add('hidden');
+        }
+    }
+    const todayStr = getTodayISO();
+    const customDate = customDateEl ? customDateEl.value : '';
+    const nowObj = new Date();
+    // Kira awal minggu semasa (Isnin 00:00:00) hingga akhir minggu semasa (Ahad 23:59:59)
+    const dayOfWeek = nowObj.getDay(); // 0 = Ahad, 1 = Isnin, ..., 6 = Sabtu
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const startOfWeek = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate() + diffToMonday);
+    const endOfWeek = new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + 6, 23, 59, 59);
+
+    const filteredTx = (focus.transactions || []).filter(tx => {
+        if (!tx.date) return true;
+        if (filter === 'today') return tx.date === todayStr;
+        if (filter === 'week') {
+            const parts = tx.date.split('-').map(Number);
+            if (parts.length === 3) {
+                const txDate = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+                return txDate >= startOfWeek && txDate <= endOfWeek;
+            }
+            return true;
+        }
+        if (filter === 'month') {
+            return tx.date.slice(0, 7) === todayStr.slice(0, 7);
+        }
+        if (filter === 'custom') {
+            return customDate ? tx.date === customDate : true;
+        }
+        return true;
+    });
+
+    const filteredSum = filteredTx.reduce((s, item) => s + (Number(item.amount) || 0), 0);
+    document.getElementById('detail-filtered-total').textContent = formatRM(filteredSum);
+
+    const listEl = document.getElementById('detail-transaction-list');
+    if (filteredTx.length === 0) {
+        listEl.innerHTML = `
+            <div class="bg-card border border-dashed border-borderDark rounded-xl p-5 text-center space-y-1">
+                <p class="text-xs font-semibold text-zinc-300">Tiada rekod penggunaan untuk tapisan ini.</p>
+                <p class="text-[11px] text-zinc-500">Tekan "Tambah Penggunaan" untuk merekod perbelanjaan baharu.</p>
+            </div>
+        `;
+    } else {
+        listEl.innerHTML = filteredTx.map(tx => `
+            <div class="bg-card border border-borderDark rounded-xl p-3 flex items-start justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                    <p class="text-xs sm:text-sm font-bold text-white truncate">${tx.title}</p>
+                    <p class="text-[10px] text-zinc-400">${tx.date}${tx.time ? ' • ' + tx.time : ''}</p>
+                    ${tx.note ? `<p class="text-[11px] text-zinc-300 bg-zinc-900/80 border border-borderDark/70 rounded px-2 py-1 mt-1">${tx.note}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs sm:text-sm font-extrabold text-rose-400">-${formatRM(tx.amount)}</span>
+                    <button type="button" onclick="openTransactionModal('${tx.id}')" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 transition" title="Edit">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition" title="Padam">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function renderMonthsList(currentMonth) {
+    const grid = document.getElementById('months-list-grid');
+    if (!grid) return;
+
+    const totals = getMonthTotals(currentMonth);
+    const focusCount = (currentMonth.focuses || []).length;
+    const txCount = (currentMonth.focuses || []).reduce((sum, f) => sum + ((f.transactions || []).length), 0);
+    const canDelete = appState.months.length > 1;
+
+    grid.innerHTML = `
+        <div class="col-span-full bg-card border-2 border-emerald-500/50 rounded-xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm sm:text-base font-bold text-white">${currentMonth.monthName} ${currentMonth.year}</h3>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Aktif</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">${focusCount} fokus • ${txCount} transaksi</p>
+                </div>
+                ${canDelete ? `
+                    <button type="button" onclick="deleteMonth('${currentMonth.id}')" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 border border-borderDark transition" title="Padam Bulan Ini">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                ` : ''}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-borderDark">
+                <div>
+                    <p class="text-[10px] text-zinc-400">Gaji</p>
+                    <p class="text-xs sm:text-sm font-bold text-white mt-0.5">${formatRM(totals.salary)}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] text-zinc-400">Digunakan</p>
+                    <p class="text-xs sm:text-sm font-bold text-zinc-200 mt-0.5">${formatRM(totals.totalSpent)}</p>
+                </div>
+                <div>
+                    <p class="text-[10px] text-zinc-400">Baki</p>
+                    <p class="text-xs sm:text-sm font-bold mt-0.5 ${totals.totalRemaining < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatRM(totals.totalRemaining)}</p>
+                </div>
+            </div>
+
+            <button type="button" onclick="switchPage('dashboard')" class="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-borderDark text-xs font-semibold text-white transition">
+                Buka Dashboard Bulan Ini
+            </button>
+        </div>
+    `;
+}
+
+// RENDER RUANG SIMPANAN BULAN & PAPARAN BUTIRAN BILA "BUKA" DITEKAN
+function openArchivedMonth(monthId) {
+    appState.inspectedMonthId = appState.inspectedMonthId === monthId ? null : monthId;
+    saveData();
+    renderSavedMonthsArchive();
+    lucide.createIcons();
+}
+
+function renderSavedMonthsArchive() {
+    const listEl = document.getElementById('saved-months-archive-list');
+    const panelEl = document.getElementById('opened-archive-month-panel');
+    if (!listEl || !panelEl) return;
+
+    if (!appState.months || appState.months.length === 0) {
+        listEl.innerHTML = `<div class="p-2.5 text-[11px] text-zinc-500">Tiada bulan tersimpan.</div>`;
+        panelEl.classList.add('hidden');
+        panelEl.innerHTML = '';
+        return;
+    }
+
+    listEl.innerHTML = appState.months.map(m => {
+        const isOpen = appState.inspectedMonthId === m.id;
+        const canDelete = appState.months.length > 1;
+        return `
+            <div class="px-2.5 py-1.5 flex items-center justify-between gap-2 ${isOpen ? 'bg-emerald-500/10' : ''}">
+                <span class="text-xs font-semibold text-white truncate">${m.monthName} ${m.year}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openArchivedMonth('${m.id}')" class="px-2 py-1 rounded text-[10px] font-semibold transition ${isOpen ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-borderDark'}">
+                        ${isOpen ? 'Tutup' : 'Buka'}
+                    </button>
+                    ${canDelete ? `
+                        <button type="button" onclick="deleteMonth('${m.id}')" class="p-1 rounded bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 border border-borderDark transition" title="Padam Bulan">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const inspected = appState.months.find(m => m.id === appState.inspectedMonthId);
+    if (!inspected) {
+        panelEl.classList.add('hidden');
+        panelEl.innerHTML = '';
+        return;
+    }
+
+    const totals = getMonthTotals(inspected);
+    const isCurrentActive = inspected.id === appState.currentMonthId;
+
+    const focusesHtml = (!inspected.focuses || inspected.focuses.length === 0)
+        ? `<p class="text-[11px] text-zinc-500">Tiada fokus pada bulan ini.</p>`
+        : inspected.focuses.map(f => {
+            const budget = getFocusBudget(f, inspected.salary);
+            const spent = getFocusSpent(f);
+            const rem = budget - spent;
+            return `
+                <div class="flex items-center justify-between text-xs bg-zinc-950/70 border border-borderDark/80 rounded-lg px-2.5 py-1.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${f.color || '#10b981'}"></span>
+                        <span class="font-medium text-zinc-200 truncate">${f.name}</span>
+                    </div>
+                    <div class="text-right shrink-0 ml-2">
+                        <span class="font-bold ${rem < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatRM(rem)}</span>
+                        <span class="text-[10px] text-zinc-500 ml-1">/ ${formatRM(budget)}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    const allTx = [];
+    (inspected.focuses || []).forEach(f => {
+        (f.transactions || []).forEach(tx => {
+            allTx.push({
+                ...tx,
+                focusName: f.name
+            });
+        });
+    });
+    allTx.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
+
+    const txHtml = allTx.length === 0
+        ? `<p class="text-[11px] text-zinc-500">Tiada transaksi pada bulan ini.</p>`
+        : allTx.map(tx => `
+            <div class="flex items-center justify-between text-xs bg-zinc-950/70 border border-borderDark/80 rounded-lg px-2.5 py-1.5 gap-2">
+                <div class="min-w-0">
+                    <p class="font-semibold text-white truncate">${tx.title}</p>
+                    <p class="text-[10px] text-zinc-400">${tx.focusName} • ${tx.date}${tx.time ? ' • ' + tx.time : ''}</p>
+                </div>
+                <span class="font-bold text-rose-400 shrink-0">-${formatRM(tx.amount)}</span>
+            </div>
+        `).join('');
+
+    panelEl.classList.remove('hidden');
+    panelEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-borderDark">
+            <div class="flex items-center gap-2">
+                <h4 class="text-sm font-bold text-white">${inspected.monthName} ${inspected.year}</h4>
+                ${isCurrentActive ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Aktif</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+                ${!isCurrentActive ? `
+                    <button type="button" onclick="activateMonthWithoutRedirect('${inspected.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-zinc-950 text-[11px] font-bold transition">
+                        Aktifkan
+                    </button>
+                ` : ''}
+                <button type="button" onclick="openEditMonthModal('${inspected.id}')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-borderDark text-[11px] font-semibold transition">
+                    Edit
+                </button>
+                <button type="button" onclick="openArchivedMonth('${inspected.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-medium transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-zinc-950/70 border border-borderDark rounded-lg p-2">
+                <p class="text-[10px] text-zinc-400">Gaji</p>
+                <p class="text-xs font-bold text-white mt-0.5">${formatRM(totals.salary)}</p>
+            </div>
+            <div class="bg-zinc-950/70 border border-borderDark rounded-lg p-2">
+                <p class="text-[10px] text-zinc-400">Digunakan</p>
+                <p class="text-xs font-bold text-rose-400 mt-0.5">${formatRM(totals.totalSpent)}</p>
+            </div>
+            <div class="bg-zinc-950/70 border border-borderDark rounded-lg p-2">
+                <p class="text-[10px] text-zinc-400">Baki</p>
+                <p class="text-xs font-bold mt-0.5 ${totals.totalRemaining < 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatRM(totals.totalRemaining)}</p>
+            </div>
+        </div>
+
+        <div class="space-y-1.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Fokus</p>
+            <div class="space-y-1.5">${focusesHtml}</div>
+        </div>
+
+        <div class="space-y-1.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Transaksi</p>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto">${txHtml}</div>
+        </div>
+    `;
+}
+
+function handleReportScopeChange(val) {
+    appState.reportScope = val;
+    if (val === 'all_years') {
+        appState.reportMode = 'all';
+    } else if (val && val.startsWith('year_')) {
+        appState.reportMode = 'year';
+    } else if (val) {
+        appState.reportMode = 'month';
+        appState.currentMonthId = val;
+        appState.selectedFocusId = null;
+    }
+    saveData();
+    renderAll();
+}
+
+function setReportMode(mode) {
+    appState.reportMode = mode;
+    const years = [...new Set(appState.months.map(m => m.year))].sort((a, b) => b - a);
+    if (mode === 'all') {
+        appState.reportScope = 'all_years';
+    } else if (mode === 'year') {
+        if (!appState.reportScope || !appState.reportScope.startsWith('year_')) {
+            appState.reportScope = years.length > 0 ? `year_${years[0]}` : 'all_years';
+        }
+    } else {
+        const exists = appState.months.some(m => m.id === appState.reportScope);
+        if (!exists) {
+            appState.reportScope = getCurrentMonth().id;
+        } else {
+            appState.currentMonthId = appState.reportScope;
+            appState.selectedFocusId = null;
+        }
+    }
+    saveData();
+    renderAll();
+}
+
+function handleReportModeSelect(mode, val) {
+    appState.reportMode = mode;
+    if (mode === 'all') {
+        appState.reportScope = 'all_years';
+    } else if (mode === 'year') {
+        appState.reportScope = val;
+    } else {
+        appState.reportScope = val;
+        if (val) {
+            appState.currentMonthId = val;
+            appState.selectedFocusId = null;
+        }
+    }
+    saveData();
+    renderAll();
+}
+
+function renderReport() {
+    const btnAll = document.getElementById('btn-rep-mode-all');
+    const btnYear = document.getElementById('btn-rep-mode-year');
+    const btnMonth = document.getElementById('btn-rep-mode-month');
+    const yrSel = document.getElementById('report-year-selector');
+    const moSel = document.getElementById('report-month-selector');
+    if (!btnAll || !btnYear || !btnMonth || !yrSel || !moSel) return;
+
+    const years = [...new Set(appState.months.map(m => m.year))].sort((a, b) => b - a);
+
+    yrSel.innerHTML = years.map(yr =>
+        `<option value="year_${yr}">Tahun ${yr}</option>`
+    ).join('');
+    moSel.innerHTML = appState.months.map(m =>
+        `<option value="${m.id}">${m.monthName} ${m.year}</option>`
+    ).join('');
+
+    const validYearVals = [...yrSel.options].map(o => o.value);
+    const validMonthVals = [...moSel.options].map(o => o.value);
+
+    if (appState.reportMode === 'all') {
+        appState.reportScope = 'all_years';
+    } else if (appState.reportMode === 'year') {
+        if (!appState.reportScope || !validYearVals.includes(appState.reportScope)) {
+            appState.reportScope = validYearVals[0] || 'all_years';
+        }
+    } else {
+        if (!appState.reportScope || !validMonthVals.includes(appState.reportScope)) {
+            appState.reportScope = getCurrentMonth().id;
+        }
+    }
+
+    if (validYearVals.length > 0) {
+        yrSel.value = validYearVals.includes(appState.reportScope) ? appState.reportScope : validYearVals[0];
+    }
+    if (validMonthVals.length > 0) {
+        moSel.value = validMonthVals.includes(appState.reportScope) ? appState.reportScope : getCurrentMonth().id;
+    }
+
+    const activeClass = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-zinc-950 transition';
+    const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white hover:bg-zinc-900 transition';
+
+    btnAll.className = appState.reportMode === 'all' ? activeClass : inactiveClass;
+    btnYear.className = appState.reportMode === 'year' ? activeClass : inactiveClass;
+    btnMonth.className = appState.reportMode === 'month' ? activeClass : inactiveClass;
+
+    yrSel.classList.toggle('hidden', appState.reportMode !== 'year');
+    moSel.classList.toggle('hidden', appState.reportMode !== 'month');
+
+    let targetMonths = [];
+    let subtitleText = '';
+
+    if (appState.reportScope === 'all_years') {
+        targetMonths = appState.months;
+        subtitleText = `Ringkasan semua tahun (${targetMonths.length} bulan direkodkan)`;
+    } else if (appState.reportScope.startsWith('year_')) {
+        const yr = parseInt(appState.reportScope.replace('year_', ''), 10);
+        targetMonths = appState.months.filter(m => m.year === yr);
+        subtitleText = `Ringkasan keseluruhan tahun ${yr} (${targetMonths.length} bulan)`;
+    } else {
+        const single = appState.months.find(m => m.id === appState.reportScope) || getCurrentMonth();
+        targetMonths = [single];
+        subtitleText = `Analisis kewangan bagi ${single.monthName} ${single.year}`;
+    }
+
+    document.getElementById('report-subtitle').textContent = subtitleText;
+
+    let sumSalary = 0;
+    let sumAllocated = 0;
+    let sumSpent = 0;
+    let sumRemaining = 0;
+
+    const focusMap = new Map();
+
+    targetMonths.forEach(m => {
+        const t = getMonthTotals(m);
+        sumSalary += t.salary;
+        sumAllocated += t.totalAllocated;
+        sumSpent += t.totalSpent;
+        sumRemaining += t.totalRemaining;
+
+        (m.focuses || []).forEach(f => {
+            const budget = getFocusBudget(f, m.salary);
+            const spent = getFocusSpent(f);
+            const rem = budget - spent;
+            const key = (f.name || 'Fokus').trim().toLowerCase();
+
+            if (!focusMap.has(key)) {
+                focusMap.set(key, {
+                    name: f.name,
+                    color: f.color || '#10b981',
+                    budget: 0,
+                    spent: 0,
+                    remaining: 0
+                });
+            }
+            const entry = focusMap.get(key);
+            entry.budget += budget;
+            entry.spent += spent;
+            entry.remaining += rem;
+        });
+    });
+
+    document.getElementById('rep-salary').textContent = formatRM(sumSalary);
+    document.getElementById('rep-allocated').textContent = formatRM(sumAllocated);
+    document.getElementById('rep-spent').textContent = formatRM(sumSpent);
+
+    const repRemEl = document.getElementById('rep-remaining');
+    repRemEl.textContent = formatRM(sumRemaining);
+    repRemEl.className = `text-sm sm:text-base font-bold mt-0.5 ${sumRemaining < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+    const focusArr = [...focusMap.values()];
+    const barsEl = document.getElementById('rep-chart-bars');
+    const remBarsEl = document.getElementById('rep-remaining-bars');
+
+    if (focusArr.length === 0) {
+        document.getElementById('rep-highest-spent').textContent = '-';
+        document.getElementById('rep-highest-rem').textContent = '-';
+        barsEl.innerHTML = `<p class="text-xs text-zinc-500">Tiada data fokus untuk dipaparkan.</p>`;
+        if (remBarsEl) remBarsEl.innerHTML = `<p class="text-xs text-zinc-500">Tiada data baki fokus untuk dipaparkan.</p>`;
+        return;
+    }
+
+    const highestSpent = [...focusArr].sort((a, b) => b.spent - a.spent)[0];
+    const highestRem = [...focusArr].sort((a, b) => b.remaining - a.remaining)[0];
+
+    document.getElementById('rep-highest-spent').textContent = highestSpent.spent > 0
+        ? `${highestSpent.name} (${formatRM(highestSpent.spent)})`
+        : 'Tiada penggunaan';
+    document.getElementById('rep-highest-rem').textContent = `${highestRem.name} (${formatRM(highestRem.remaining)})`;
+
+    barsEl.innerHTML = focusArr.map(item => {
+        const usedPct = item.budget > 0 ? (item.spent / item.budget) * 100 : 0;
+        const clampedUsed = Math.max(0, Math.min(100, usedPct));
+        const isOver = item.spent > item.budget;
+
+        return `
+            <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${item.color}"></span>
+                        <span class="font-semibold text-white truncate">${item.name}</span>
+                    </div>
+                    <span class="text-[11px] text-zinc-300 shrink-0">
+                        ${formatRM(item.spent)} / ${formatRM(item.budget)}
+                        <strong class="${isOver ? 'text-rose-400' : 'text-zinc-400'}">(${formatPct(usedPct)})</strong>
+                    </span>
+                </div>
+                <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                    <div class="h-full ${isOver ? 'bg-rose-500' : 'bg-emerald-500'} transition-all duration-300" style="width: ${clampedUsed}%"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (remBarsEl) {
+        remBarsEl.innerHTML = focusArr.map(item => {
+            const remPct = item.budget > 0 ? (item.remaining / item.budget) * 100 : 0;
+            const clampedRem = Math.max(0, Math.min(100, remPct));
+            const scheme = getRemainingColorScheme(remPct, item.remaining);
+
+            return `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${item.color}"></span>
+                            <span class="font-semibold text-white truncate">${item.name}</span>
+                        </div>
+                        <span class="text-[11px] text-zinc-300 shrink-0">
+                            <strong class="${scheme.textClass}">${formatRM(item.remaining)}</strong> / ${formatRM(item.budget)}
+                            <strong class="${scheme.textClass}">(${formatPct(remPct)})</strong>
+                        </span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                        <div class="h-full ${scheme.barClass} transition-all duration-300" style="width: ${clampedRem}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+// ==========================================
+// INISIALISASI APLIKASI
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    loadData();
+    renderAll();
+    switchPage('dashboard');
+    lucide.createIcons();
+});
