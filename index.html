@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GajiKu — Pengurusan Gaji &amp; Fokus Kewangan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    },
+                    colors: {
+                        surface: '#09090b',
+                        card: '#111114',
+                        borderDark: '#27272a'
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-surface text-zinc-100 min-h-screen flex flex-col">
+
+    <!-- Header Mudah Alih -->
+    <header class="md:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-borderDark px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+            <span class="text-sm font-extrabold tracking-tight text-white truncate">GajiKu</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="confirmResetAllData()" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 transition" title="Padam Semua Data">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+            <span id="mobile-header-month" class="px-2.5 py-1 rounded-lg bg-card border border-borderDark text-xs font-semibold text-zinc-200">
+                Januari 2027
+            </span>
+        </div>
+    </header>
+
+    <div class="flex-1 flex w-full">
+        <!-- Sidebar Desktop -->
+        <aside class="hidden md:flex md:w-56 lg:w-60 shrink-0 flex-col justify-between bg-card border-r border-borderDark p-4 sticky top-0 h-screen">
+            <div class="space-y-6">
+                <div class="flex items-center gap-2.5 px-1">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-extrabold text-white leading-tight">GajiKu</h1>
+                        <p class="text-[10px] text-zinc-400">Bajet &amp; Fokus Bulanan</p>
+                    </div>
+                </div>
+
+                <nav class="space-y-1">
+                    <button type="button" data-nav="dashboard" onclick="switchPage('dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-white bg-zinc-800/80">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button type="button" data-nav="pengurusan" onclick="switchPage('pengurusan')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-white hover:bg-zinc-900">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        <span>Duit &amp; Fokus</span>
+                    </button>
+                    <button type="button" data-nav="bulanan" onclick="switchPage('bulanan')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-white hover:bg-zinc-900">
+                        <i data-lucide="calendar-range" class="w-4 h-4"></i>
+                        <span>Bulanan</span>
+                    </button>
+                    <button type="button" data-nav="laporan" onclick="switchPage('laporan')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all text-zinc-400 hover:text-white hover:bg-zinc-900">
+                        <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                        <span>Laporan</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="space-y-2 pt-4 border-t border-borderDark">
+                <button type="button" onclick="loadSampleData()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-borderDark text-xs font-medium transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Muat Sampel Data</span>
+                </button>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" onclick="exportData()" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-borderDark text-[11px] font-medium transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Eksport</span>
+                    </button>
+                    <label class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-borderDark text-[11px] font-medium transition cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span>Import</span>
+                        <input type="file" accept=".json,application/json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+                <button type="button" onclick="confirmResetAllData()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 text-xs font-semibold transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Padam Semua Data</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Kandungan Utama -->
+        <main class="flex-1 min-w-0 p-3.5 sm:p-6 pb-24 md:pb-8 max-w-5xl mx-auto w-full">
+
+            <!-- HALAMAN 1: DASHBOARD -->
+            <section id="page-dashboard" class="page-section space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white">Pengurusan Gaji</h2>
+                        <p class="text-xs text-zinc-400">Agihan bajet &amp; pantauan baki fokus</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="dashboard-month-selector" onchange="selectMonth(this.value)" class="bg-card border border-borderDark rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </select>
+                        <button type="button" onclick="openNewMonthModal()" class="p-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 transition" title="Bulan Baharu">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kad Gaji Bulanan -->
+                <div class="bg-card border border-borderDark rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Gaji Bulanan</span>
+                            <span id="dash-month-badge" class="px-2 py-0.5 rounded-md bg-zinc-900 border border-borderDark text-[11px] font-semibold text-zinc-200">Januari 2027</span>
+                        </div>
+                        <button type="button" onclick="openEditSalaryModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-borderDark text-xs font-semibold text-zinc-200 transition">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Edit Gaji</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <p id="dash-salary-amount" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">RM0.00</p>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 pt-3 border-t border-borderDark">
+                        <div>
+                            <p class="text-[11px] text-zinc-400">Diperuntukkan</p>
+                            <p id="dash-total-allocated" class="text-xs sm:text-sm font-bold text-zinc-100 mt-0.5">RM0.00</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-zinc-400">Digunakan</p>
+                            <p id="dash-total-spent" class="text-xs sm:text-sm font-bold text-zinc-100 mt-0.5">RM0.00</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-zinc-400">Baki Semasa</p>
+                            <p id="dash-total-remaining" class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">RM0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fokus Kewangan -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold text-white">Fokus Kewangan</h3>
+                            <p class="text-[11px] text-zinc-400">Peratus menunjukkan baki wang semasa</p>
+                        </div>
+                        <button type="button" onclick="openFocusModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 text-xs font-bold transition shadow">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Fokus</span>
+                        </button>
+                    </div>
+
+                    <div id="dash-focus-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    </div>
+                </div>
+
+                <!-- Status Agihan Gaji Bulanan -->
+                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-xs sm:text-sm font-bold text-white">Status Agihan Gaji Bulanan</h4>
+                            <p id="dash-allocation-status-text" class="text-[11px] text-zinc-400">100% gaji telah diagihkan dengan tepat.</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-zinc-200">
+                            <span id="dash-allocation-summary">RM0.00 / RM0.00</span>
+                            <span id="dash-allocation-percent" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">0%</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                        <div id="dash-allocation-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <div id="dash-unallocated-alert" class="hidden pt-1">
+                        <p id="dash-unallocated-msg" class="text-[11px] font-medium text-amber-400"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 2: PENGURUSAN DUIT & FOKUS -->
+            <section id="page-pengurusan" class="page-section hidden space-y-5">
+                <div id="pengurusan-overview" class="space-y-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-white">Rekod Duit &amp; Fokus</h2>
+                            <p class="text-xs text-zinc-400">Bulan aktif: <span id="pengurusan-month-label" class="text-emerald-400 font-semibold">Januari 2027</span></p>
+                        </div>
+                    </div>
+
+                    <div id="pengurusan-focus-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-white">Transaksi Terkini Bulan Ini</h3>
+                            <span id="all-tx-count" class="text-[11px] text-zinc-400">0 rekod</span>
+                        </div>
+                        <div id="all-recent-transactions" class="space-y-2">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paparan Terperinci Satu Fokus -->
+                <div id="pengurusan-detail" class="hidden space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="closeFocusDetail()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card hover:bg-zinc-900 border border-borderDark text-xs font-semibold text-zinc-200 transition">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                            <span>Kembali</span>
+                        </button>
+                        <button type="button" onclick="openTransactionModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 text-xs font-bold transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Penggunaan</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <span id="detail-focus-dot" class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <div>
+                                <h3 id="detail-focus-name" class="text-base font-extrabold text-white">Fokus</h3>
+                                <p id="detail-focus-alloc-info" class="text-[11px] text-zinc-400">Peruntukan: 0%</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-borderDark">
+                            <div>
+                                <p class="text-[10px] text-zinc-400">Bajet Fokus</p>
+                                <p id="detail-budget" class="text-xs sm:text-sm font-bold text-white mt-0.5">RM0.00</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-zinc-400">Digunakan</p>
+                                <p id="detail-spent" class="text-xs sm:text-sm font-bold text-zinc-200 mt-0.5">RM0.00</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-zinc-400">Baki Semasa</p>
+                                <p id="detail-remaining" class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">RM0.00</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span id="detail-status-label" class="text-zinc-400">Status Baki</span>
+                                <span id="detail-percent" class="font-bold text-emerald-400">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                                <div id="detail-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Penapis Transaksi -->
+                    <div class="bg-card border border-borderDark rounded-xl p-3 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" data-filter="all" onclick="setTxFilter('all')" class="tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-zinc-800 text-white border border-zinc-700">Semua</button>
+                                <button type="button" data-filter="today" onclick="setTxFilter('today')" class="tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-card text-zinc-400 border border-borderDark hover:text-white">Hari Ini</button>
+                                <button type="button" data-filter="week" onclick="setTxFilter('week')" class="tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-card text-zinc-400 border border-borderDark hover:text-white">Minggu Ini</button>
+                                <button type="button" data-filter="month" onclick="setTxFilter('month')" class="tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-card text-zinc-400 border border-borderDark hover:text-white">Bulan Ini</button>
+                                <button type="button" data-filter="custom" onclick="setTxFilter('custom')" class="tx-filter-btn px-2 py-1 rounded-md text-[11px] font-medium bg-card text-zinc-400 border border-borderDark hover:text-white">Tarikh</button>
+                            </div>
+                            <div class="text-xs font-bold text-rose-400">
+                                Jumlah Tapisan: <span id="detail-filtered-total">RM0.00</span>
+                            </div>
+                        </div>
+                        <div id="tx-custom-date-wrapper" class="hidden pt-1">
+                            <input id="tx-custom-date" type="date" onchange="setTxFilter('custom')" style="color-scheme: dark;" class="w-full sm:w-auto bg-zinc-900 border border-borderDark rounded-lg px-3 py-1.5 text-xs font-medium text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <div id="detail-transaction-list" class="space-y-2">
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 3: PENGURUSAN BULANAN & RUANG SIMPANAN BULAN -->
+            <section id="page-bulanan" class="page-section hidden space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white">Pengurusan Bulanan</h2>
+                        <p class="text-xs text-zinc-400">Rekod diasingkan mengikut bulan</p>
+                    </div>
+                    <button type="button" onclick="openNewMonthModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 text-xs font-bold transition">
+                        <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        <span>Bulan Baharu</span>
+                    </button>
+                </div>
+
+                <!-- Kad Bulan Aktif Sahaja -->
+                <div id="months-list-grid" class="grid grid-cols-1 gap-3">
+                </div>
+
+                <!-- Ruang Simpanan Bulan (Senarai Sebaris Kecil + Panel Buka/Tutup) -->
+                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Ruang Simpanan Bulan</h3>
+                            <p class="text-[11px] text-zinc-400">Tekan Buka untuk melihat rekod bulan di bawah</p>
+                        </div>
+                        <button type="button" onclick="loadSampleData()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-borderDark text-[11px] font-medium text-emerald-400 transition">
+                            Muat Sampel
+                        </button>
+                    </div>
+
+                    <div id="saved-months-archive-list" class="divide-y divide-borderDark/70 bg-zinc-950/60 border border-borderDark rounded-xl overflow-hidden">
+                    </div>
+
+                    <div id="opened-archive-month-panel" class="hidden bg-zinc-900/70 border border-emerald-500/30 rounded-xl p-3.5 space-y-3">
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 4: LAPORAN -->
+            <section id="page-laporan" class="page-section hidden space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white">Laporan Kewangan</h2>
+                        <p id="report-subtitle" class="text-xs text-zinc-400">Analisis kewangan bulanan &amp; tahunan</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex items-center gap-1 bg-card border border-borderDark rounded-xl p-1">
+                            <button type="button" id="btn-rep-mode-all" onclick="setReportMode('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                Semua
+                            </button>
+                            <button type="button" id="btn-rep-mode-year" onclick="setReportMode('year')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                Tahun
+                            </button>
+                            <button type="button" id="btn-rep-mode-month" onclick="setReportMode('month')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                Bulan
+                            </button>
+                        </div>
+                        <select id="report-year-selector" onchange="handleReportModeSelect('year', this.value)" class="hidden bg-card border border-borderDark rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </select>
+                        <select id="report-month-selector" onchange="handleReportModeSelect('month', this.value)" class="hidden bg-card border border-borderDark rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-card border border-borderDark rounded-xl p-3">
+                        <p class="text-[10px] text-zinc-400">Jumlah Gaji</p>
+                        <p id="rep-salary" class="text-sm sm:text-base font-bold text-white mt-0.5">RM0.00</p>
+                    </div>
+                    <div class="bg-card border border-borderDark rounded-xl p-3">
+                        <p class="text-[10px] text-zinc-400">Diperuntukkan</p>
+                        <p id="rep-allocated" class="text-sm sm:text-base font-bold text-zinc-200 mt-0.5">RM0.00</p>
+                    </div>
+                    <div class="bg-card border border-borderDark rounded-xl p-3">
+                        <p class="text-[10px] text-zinc-400">Jumlah Digunakan</p>
+                        <p id="rep-spent" class="text-sm sm:text-base font-bold text-rose-400 mt-0.5">RM0.00</p>
+                    </div>
+                    <div class="bg-card border border-borderDark rounded-xl p-3">
+                        <p class="text-[10px] text-zinc-400">Baki Keseluruhan</p>
+                        <p id="rep-remaining" class="text-sm sm:text-base font-bold text-emerald-400 mt-0.5">RM0.00</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-card border border-borderDark rounded-xl p-3.5">
+                        <p class="text-[10px] uppercase tracking-wider text-zinc-400">Penggunaan Tertinggi</p>
+                        <p id="rep-highest-spent" class="text-xs sm:text-sm font-bold text-rose-400 mt-1">-</p>
+                    </div>
+                    <div class="bg-card border border-borderDark rounded-xl p-3.5">
+                        <p class="text-[10px] uppercase tracking-wider text-zinc-400">Baki Tertinggi</p>
+                        <p id="rep-highest-rem" class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">-</p>
+                    </div>
+                </div>
+
+                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-white">Prestasi Penggunaan Mengikut Fokus</h3>
+                    <div id="rep-chart-bars" class="space-y-3">
+                    </div>
+                </div>
+
+                <!-- Baki Tersisa Mengikut Fokus (Terbalik daripada Penggunaan) -->
+                <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Baki Tersisa Mengikut Fokus</h3>
+                            <p class="text-[11px] text-zinc-400">Kiraan baki yang masih ada daripada bajet fokus</p>
+                        </div>
+                    </div>
+                    <div id="rep-remaining-bars" class="space-y-3">
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Bottom Nav Mudah Alih -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-card/95 backdrop-blur border-t border-borderDark px-2 py-1.5 flex items-center justify-around">
+        <button type="button" data-nav="dashboard" onclick="switchPage('dashboard')" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-emerald-400">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span class="text-[10px] font-semibold">Dashboard</span>
+        </button>
+        <button type="button" data-nav="pengurusan" onclick="switchPage('pengurusan')" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-zinc-400">
+            <i data-lucide="receipt" class="w-4 h-4"></i>
+            <span class="text-[10px] font-medium">Duit</span>
+        </button>
+        <button type="button" data-nav="bulanan" onclick="switchPage('bulanan')" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-zinc-400">
+            <i data-lucide="calendar-range" class="w-4 h-4"></i>
+            <span class="text-[10px] font-medium">Bulanan</span>
+        </button>
+        <button type="button" data-nav="laporan" onclick="switchPage('laporan')" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-zinc-400">
+            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+            <span class="text-[10px] font-medium">Laporan</span>
+        </button>
+    </nav>
+
+    <!-- SEMUA MODAL -->
+    <!-- 1. Modal Edit Gaji -->
+    <div id="modal-edit-salary" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-borderDark rounded-2xl w-full max-w-sm p-4 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Edit Gaji Bulanan</h3>
+                <button type="button" onclick="closeModal('modal-edit-salary')" class="p-1 text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-1.5">
+                <label class="text-xs text-zinc-400">Jumlah Gaji (RM)</label>
+                <input id="input-edit-salary" type="number" step="0.01" min="0" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+            </div>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-edit-salary')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs font-semibold text-zinc-300">Batal</button>
+                <button type="button" onclick="saveEditedSalary()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-zinc-950">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Modal Tambah / Edit Fokus -->
+    <div id="modal-focus" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-borderDark rounded-2xl w-full max-w-md p-4 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-focus-title" class="text-sm font-bold text-white">Tambah Fokus Baharu</h3>
+                <button type="button" onclick="closeModal('modal-focus')" class="p-1 text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input id="edit-focus-id" type="hidden">
+
+            <div class="space-y-1.5">
+                <label class="text-xs text-zinc-400">Nama Fokus Kewangan</label>
+                <input id="input-focus-name" type="text" placeholder="Contoh: Pengangkutan, Makan, Simpanan" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-borderDark">
+                <button type="button" id="btn-mode-percent" onclick="setFocusMode('percent')" class="py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 text-white">Peratus (%)</button>
+                <button type="button" id="btn-mode-manual" onclick="setFocusMode('manual')" class="py-1.5 rounded-lg text-xs font-semibold text-zinc-400">Jumlah (RM)</button>
+            </div>
+
+            <div id="group-focus-percent" class="space-y-1">
+                <label class="text-xs text-zinc-400">Peratus Gaji (%)</label>
+                <input id="input-focus-percent" type="number" step="0.1" min="0" max="100" oninput="syncFocusCalc('percent')" placeholder="Contoh: 25" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+                <p id="preview-focus-rm" class="text-[11px] text-emerald-400">Bersamaan: RM0.00</p>
+            </div>
+
+            <div id="group-focus-manual" class="hidden space-y-1">
+                <label class="text-xs text-zinc-400">Jumlah Peruntukan (RM)</label>
+                <input id="input-focus-amount" type="number" step="0.01" min="0" oninput="syncFocusCalc('manual')" placeholder="Contoh: 500" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+                <p id="preview-focus-pct" class="text-[11px] text-emerald-400">Bersamaan: 0% daripada gaji</p>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs text-zinc-400">Warna Penanda</label>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" data-color="#10b981" onclick="selectFocusColor('#10b981')" class="color-opt w-6 h-6 rounded-full bg-emerald-500"></button>
+                    <button type="button" data-color="#3b82f6" onclick="selectFocusColor('#3b82f6')" class="color-opt w-6 h-6 rounded-full bg-blue-500"></button>
+                    <button type="button" data-color="#8b5cf6" onclick="selectFocusColor('#8b5cf6')" class="color-opt w-6 h-6 rounded-full bg-violet-500"></button>
+                    <button type="button" data-color="#f97316" onclick="selectFocusColor('#f97316')" class="color-opt w-6 h-6 rounded-full bg-orange-500"></button>
+                    <button type="button" data-color="#ec4899" onclick="selectFocusColor('#ec4899')" class="color-opt w-6 h-6 rounded-full bg-pink-500"></button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-focus')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs font-semibold text-zinc-300">Batal</button>
+                <button type="button" onclick="saveFocus()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-zinc-950">Simpan Fokus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Modal Tambah / Edit Transaksi -->
+    <div id="modal-transaction" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-borderDark rounded-2xl w-full max-w-md p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-tx-title" class="text-sm font-bold text-white">Tambah Penggunaan</h3>
+                <button type="button" onclick="closeModal('modal-transaction')" class="p-1 text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input id="edit-tx-id" type="hidden">
+
+            <div class="space-y-1">
+                <label class="text-xs text-zinc-400">Jumlah (RM)</label>
+                <input id="input-tx-amount" type="number" step="0.01" min="0.01" oninput="checkOverBudgetWarning()" placeholder="0.00" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-xs text-zinc-400">Tujuan / Perkara</label>
+                <input id="input-tx-title" type="text" placeholder="Contoh: Isi minyak, Makan tengah hari" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                    <label class="text-xs text-zinc-400">Tarikh</label>
+                    <input id="input-tx-date" type="date" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs text-zinc-400">Masa</label>
+                    <input id="input-tx-time" type="time" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-xs text-zinc-400">Catatan (Pilihan)</label>
+                <input id="input-tx-note" type="text" placeholder="Nota tambahan..." class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+
+            <div id="tx-overbudget-warning" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-xl p-2.5 text-[11px] text-rose-400">
+                Perhatian: Penggunaan ini akan melebihi peruntukan bajet fokus tersebut.
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="closeModal('modal-transaction')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs font-semibold text-zinc-300">Batal</button>
+                <button type="button" onclick="saveTransaction()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-zinc-950">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Modal Bulan Baharu -->
+    <div id="modal-new-month" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-borderDark rounded-2xl w-full max-w-sm p-4 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Cipta Bulan Baharu</h3>
+                <button type="button" onclick="closeModal('modal-new-month')" class="p-1 text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                    <label class="text-xs text-zinc-400">Bulan</label>
+                    <select id="new-month-name" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-2.5 py-2 text-xs text-white">
+                        <option value="Januari">Januari</option>
+                        <option value="Februari">Februari</option>
+                        <option value="Mac">Mac</option>
+                        <option value="April">April</option>
+                        <option value="Mei">Mei</option>
+                        <option value="Jun">Jun</option>
+                        <option value="Julai">Julai</option>
+                        <option value="Ogos">Ogos</option>
+                        <option value="September">September</option>
+                        <option value="Oktober">Oktober</option>
+                        <option value="November">November</option>
+                        <option value="Disember">Disember</option>
+                    </select>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs text-zinc-400">Tahun</label>
+                    <input id="new-month-year" type="number" min="2020" max="2099" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-xs text-zinc-400">Gaji Bulan Baharu (RM)</label>
+                <input id="new-month-salary" type="number" step="0.01" min="0" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-sm font-bold text-white">
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                <input id="copy-prev-focuses" type="checkbox" checked class="rounded border-borderDark bg-zinc-900 text-emerald-500">
+                <span>Salin struktur fokus daripada bulan semasa</span>
+            </label>
+
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-new-month')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs font-semibold text-zinc-300">Batal</button>
+                <button type="button" onclick="createNewMonth()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-zinc-950">Cipta</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Edit Bulan (Bulan, Tahun & Gaji) -->
+    <div id="modal-edit-month" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-borderDark rounded-2xl w-full max-w-sm p-4 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Edit Maklumat Bulan</h3>
+                <button type="button" onclick="closeModal('modal-edit-month')" class="p-1 text-zinc-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input id="edit-month-id" type="hidden">
+
+            <div class="grid grid-cols-2 gap-2">
+                <div class="space-y-1">
+                    <label class="text-xs text-zinc-400">Bulan</label>
+                    <select id="edit-month-name" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-2.5 py-2 text-xs text-white">
+                        <option value="Januari">Januari</option>
+                        <option value="Februari">Februari</option>
+                        <option value="Mac">Mac</option>
+                        <option value="April">April</option>
+                        <option value="Mei">Mei</option>
+                        <option value="Jun">Jun</option>
+                        <option value="Julai">Julai</option>
+                        <option value="Ogos">Ogos</option>
+                        <option value="September">September</option>
+                        <option value="Oktober">Oktober</option>
+                        <option value="November">November</option>
+                        <option value="Disember">Disember</option>
+                    </select>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs text-zinc-400">Tahun</label>
+                    <input id="edit-month-year" type="number" min="2020" max="2099" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-xs text-zinc-400">Gaji Bulan Ini (RM)</label>
+                <input id="edit-month-salary" type="number" step="0.01" min="0" class="w-full bg-zinc-900 border border-borderDark rounded-xl px-3 py-2 text-sm font-bold text-white">
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-edit-month')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs font-semibold text-zinc-300">Batal</button>
+                <button type="button" onclick="saveEditedMonth()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-zinc-950">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Modal Pengesahan -->
+    <div id="modal-confirm" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-card border border-borderDark rounded-2xl w-full max-w-sm p-4 space-y-4">
+            <div class="space-y-1.5">
+                <h3 id="confirm-title" class="text-sm font-bold text-white">Pengesahan</h3>
+                <p id="confirm-message" class="text-xs text-zinc-300 leading-relaxed"></p>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-confirm')" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-xs font-semibold text-zinc-300">Batal</button>
+                <button type="button" id="confirm-yes-btn" class="px-4 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-xs font-bold text-white">Teruskan</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
