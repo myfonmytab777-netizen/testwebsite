@@ -1,0 +1,25 @@
+{
+"name": "GajiKu — Pengurusan Gaji & Fokus Kewangan",
+"short_name": "GajiKu",
+"description": "Aplikasi pengurusan gaji bulanan, fokus kewangan, rekod transaksi dan laporan dalam Bahasa Melayu.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"background_color": "#09090b",
+"theme_color": "#09090b",
+"orientation": "portrait-primary",
+"icons": [
+{
+"src": "icon.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any maskable"
+},
+{
+"src": "icon.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
+}
