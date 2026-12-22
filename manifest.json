@@ -1,0 +1,23 @@
+{
+  "name": "SejarahPro — Latihan Sejarah SPM Interaktif",
+  "short_name": "SejarahPro",
+  "description": "Platform Latihan Objektif Sejarah 1249/1, Mod Guru & Analisis Prestasi",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#022c22",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
