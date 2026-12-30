@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#081120" />
+  <title>GlacianBookDigital — Digital Bookstore</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind configuration with dark-mode class strategy and GlacianBook color tokens
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#040a14',
+              900: '#081120',
+              800: '#0f1e36',
+              700: '#172d4f',
+            },
+            gold: {
+              300: '#fde047',
+              400: '#f5b800',
+              500: '#eab308',
+            },
+            ice: {
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#2563eb',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="mode-customer bg-navy-950 text-slate-100 min-h-screen flex flex-col selection:bg-ice-400/30 selection:text-ice-200">
+  <!-- Top Header -->
+  <header id="app-header" class="safe-top-bar sticky top-0 z-40 backdrop-blur-xl bg-navy-900/95 border-b border-navy-700/80">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <button type="button" onclick="safeCall('handleBrandClick')" class="flex items-center gap-2 min-w-0 text-left">
+        <div id="brand-mark" class="hidden sm:flex w-9 h-9 rounded-xl bg-gradient-to-br from-navy-700 to-ice-400 items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-navy-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-xs sm:text-base tracking-tight truncate flex items-center gap-1.5">
+            <span class="truncate">Glacian<span id="brand-word" class="text-ice-400">Book</span></span>
+            <span id="mode-pill" class="hidden sm:inline-flex text-[10px] px-2 py-0.5 rounded-full font-bold uppercase border shrink-0">Customer</span>
+          </div>
+          <div id="orientation-badge" class="text-[10px] text-slate-400 font-mono hidden sm:block">PORTRAIT</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-sql-pwa" type="button" onclick="safeCall('openBlueprintModal')" class="hidden md:inline-flex items-center px-2.5 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-700 text-[11px] font-bold text-slate-200 shrink-0" data-i18n="sql_pwa">
+          SQL / PWA
+        </button>
+
+        <button id="btn-notif" type="button" onclick="safeCall('openNotificationsModal')" class="relative p-1.5 sm:p-2 rounded-xl bg-navy-800 hover:bg-navy-700 transition shrink-0" data-i18n-title="notifications" aria-label="Notifications">
+          <svg id="notif-icon" class="w-4 h-4 text-ice-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span id="notif-dot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-ice-400"></span>
+        </button>
+
+        <button id="btn-auth-entry" type="button" onclick="safeCall('returnToEntryAuth', 'login')" class="px-2.5 py-1.5 rounded-xl bg-ice-400 hover:bg-ice-300 text-navy-950 text-[11px] font-extrabold transition whitespace-nowrap" data-i18n="auth_signin_tab">
+          Sign In
+        </button>
+
+        <button id="btn-sign-out" type="button" onclick="safeCall('signOutAccount')" class="hidden px-2.5 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-700 text-[11px] font-bold text-slate-200 transition whitespace-nowrap" data-i18n="auth_sign_out">
+          Sign Out
+        </button>
+
+        <button type="button" onclick="safeCall('toggleTheme')" class="p-1.5 sm:p-2 rounded-xl bg-navy-800 hover:bg-navy-700 transition shrink-0" data-i18n-title="theme_toggle" aria-label="Theme">
+          <svg id="theme-icon" class="w-4 h-4 text-ice-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop Customer Nav -->
+  <nav id="desktop-customer-nav" class="hidden md:flex bg-navy-900/70 border-b border-navy-800">
+    <div class="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-between w-full">
+      <div class="flex items-center gap-2 text-sm font-semibold">
+        <button type="button" data-nav="home" onclick="safeCall('navigate', 'home')" class="nav-link px-3.5 py-1.5 rounded-xl transition whitespace-nowrap"></button>
+        <button type="button" data-nav="explore" onclick="safeCall('navigate', 'explore')" class="nav-link px-3.5 py-1.5 rounded-xl transition whitespace-nowrap"></button>
+        <button type="button" data-nav="library" onclick="safeCall('navigate', 'library')" class="nav-link px-3.5 py-1.5 rounded-xl transition whitespace-nowrap"></button>
+        <button type="button" data-nav="wishlist" onclick="safeCall('navigate', 'wishlist')" class="nav-link px-3.5 py-1.5 rounded-xl transition whitespace-nowrap"></button>
+        <button type="button" data-nav="profile" onclick="safeCall('navigate', 'profile')" class="nav-link px-3.5 py-1.5 rounded-xl transition whitespace-nowrap"></button>
+      </div>
+      <div class="text-xs text-slate-400 font-mono">WhatsApp: +60 11-1303 5742</div>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main id="app-main" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-32 sm:pb-32 lg:pb-10"></main>
+
+  <!-- Mobile Bottom Bar: Customer -->
+  <nav id="mobile-customer-nav" class="mobile-bottom-bar hidden md:hidden fixed bottom-3 sm:bottom-4 inset-x-2 sm:inset-x-4 z-40 rounded-2xl bg-navy-900/95 backdrop-blur-xl border border-ice-400/35 shadow-2xl px-1.5 py-2 pb-[calc(0.55rem+var(--safe-bottom))]">
+    <div class="grid grid-cols-5 gap-1 max-w-xl mx-auto text-[10px] sm:text-xs font-extrabold">
+      <button type="button" data-nav="home" onclick="safeCall('navigate', 'home')" class="mob-nav min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 transition whitespace-nowrap overflow-hidden"><span class="truncate" data-i18n="nav_home_short">Home</span></button>
+      <button type="button" data-nav="explore" onclick="safeCall('navigate', 'explore')" class="mob-nav min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 transition whitespace-nowrap overflow-hidden"><span class="truncate" data-i18n="nav_explore_short">Explore</span></button>
+      <button type="button" data-nav="library" onclick="safeCall('navigate', 'library')" class="mob-nav min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 transition whitespace-nowrap overflow-hidden"><span class="truncate" data-i18n="nav_library_short">Library</span></button>
+      <button type="button" data-nav="wishlist" onclick="safeCall('navigate', 'wishlist')" class="mob-nav min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 transition whitespace-nowrap overflow-hidden"><span class="truncate" data-i18n="nav_wishlist_short">Saved</span></button>
+      <button type="button" data-nav="profile" onclick="safeCall('navigate', 'profile')" class="mob-nav min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 transition whitespace-nowrap overflow-hidden"><span class="truncate" data-i18n="nav_profile_short">Profile</span></button>
+    </div>
+  </nav>
+
+  <!-- Mobile Bottom Bar: Admin -->
+  <nav id="mobile-admin-nav" class="mobile-bottom-bar hidden md:hidden fixed bottom-3 sm:bottom-4 inset-x-2 sm:inset-x-4 z-40 rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-gold-400/35 shadow-2xl px-1.5 py-2 pb-[calc(0.55rem+var(--safe-bottom))]">
+    <div class="grid grid-cols-5 gap-1 max-w-xl mx-auto text-[10px] sm:text-xs font-extrabold">
+      <button type="button" onclick="safeCall('setAdminTab', 'dashboard')" class="min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 hover:bg-slate-900 whitespace-nowrap overflow-hidden"><span class="truncate text-slate-200" data-i18n="mob_stats">Stats</span></button>
+      <button type="button" onclick="safeCall('setAdminTab', 'books')" class="min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 hover:bg-slate-900 whitespace-nowrap overflow-hidden"><span class="truncate text-slate-200" data-i18n="mob_books">Books</span></button>
+      <button type="button" onclick="safeCall('setAdminTab', 'add-book')" class="min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl bg-gold-500/30 text-white border border-gold-400/50 hover:bg-gold-500/40 whitespace-nowrap overflow-hidden"><span class="truncate text-white" data-i18n="mob_add">+ Add</span></button>
+      <button type="button" onclick="safeCall('setAdminTab', 'vouchers')" class="min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-white hover:bg-slate-900 whitespace-nowrap overflow-hidden"><span class="truncate text-white" data-i18n="mob_vouchers">Vouchers</span></button>
+      <button type="button" onclick="safeCall('setAdminTab', 'payments')" class="min-h-[48px] min-w-0 flex items-center justify-center px-1 py-2 rounded-xl text-slate-200 hover:bg-slate-900 whitespace-nowrap overflow-hidden"><span class="truncate text-slate-200" data-i18n="mob_verify">Verify</span></button>
+    </div>
+  </nav>
+
+  <!-- Modal & Toast Roots -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm items-center justify-center p-3 sm:p-6"></div>
+  <div id="toast-root" class="fixed top-20 right-3 sm:right-6 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
